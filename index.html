@@ -1,0 +1,1492 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>Gazel Insight — BI Dashboard (Demo)</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- jsPDF -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#070b14;
+      --panel:#0b1220;
+      --panel2:#0e1730;
+      --card:#0c1428;
+      --text:#e9eefc;
+      --muted:#9fb0d0;
+      --soft:#142047;
+      --border:rgba(255,255,255,.08);
+      --shadow: 0 18px 50px rgba(0,0,0,.45);
+
+      --accent:#6ae4ff;
+      --accent2:#8b5cf6;
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+
+      --radius:18px;
+      --radius2:24px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:
+        radial-gradient(900px 500px at 20% 0%, rgba(106,228,255,.12), transparent 55%),
+        radial-gradient(900px 500px at 90% 20%, rgba(139,92,246,.12), transparent 55%),
+        linear-gradient(180deg, #050813, #070b14 55%, #050813);
+      color:var(--text);
+      overflow-x:hidden;
+    }
+
+    a{color:inherit;text-decoration:none}
+    button,input,select{font-family:inherit}
+
+    /* Layout */
+    .app{
+      display:grid;
+      grid-template-columns: 290px 1fr;
+      min-height:100vh;
+    }
+
+    /* Sidebar */
+    .sidebar{
+      position:sticky;
+      top:0;
+      height:100vh;
+      padding:18px;
+      border-right:1px solid var(--border);
+      background:linear-gradient(180deg, rgba(12,20,40,.85), rgba(9,14,28,.92));
+      backdrop-filter: blur(10px);
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:12px 12px;
+      border-radius:16px;
+      background:linear-gradient(180deg, rgba(20,32,71,.65), rgba(10,16,36,.25));
+      border:1px solid var(--border);
+      box-shadow: 0 18px 40px rgba(0,0,0,.25);
+    }
+    .logo{
+      width:44px;height:44px;border-radius:14px;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(106,228,255,.95), rgba(106,228,255,.2) 45%, transparent 60%),
+        radial-gradient(circle at 70% 70%, rgba(139,92,246,.9), rgba(139,92,246,.15) 50%, transparent 65%),
+        linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,0));
+      border:1px solid rgba(255,255,255,.14);
+      position:relative;
+      overflow:hidden;
+    }
+    .logo:after{
+      content:"";
+      position:absolute; inset:-40%;
+      background: conic-gradient(from 90deg, rgba(106,228,255,.0), rgba(106,228,255,.25), rgba(139,92,246,.22), rgba(106,228,255,.0));
+      animation: spin 7s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .brand h1{
+      font-size:14px;
+      line-height:1.1;
+      margin:0;
+      letter-spacing:.2px;
+    }
+    .brand p{
+      margin:2px 0 0;
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .nav{
+      margin-top:14px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    .nav .group-title{
+      color:rgba(159,176,208,.8);
+      font-size:12px;
+      letter-spacing:.18em;
+      text-transform:uppercase;
+      margin:14px 10px 0;
+    }
+
+    .nav a{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:12px 12px;
+      border-radius:16px;
+      border:1px solid transparent;
+      color:rgba(233,238,252,.92);
+      background:transparent;
+      transition:.18s ease;
+    }
+    .nav a:hover{
+      background:rgba(20,32,71,.35);
+      border-color:rgba(255,255,255,.08);
+    }
+    .nav a.active{
+      background:linear-gradient(180deg, rgba(106,228,255,.12), rgba(139,92,246,.10));
+      border-color:rgba(255,255,255,.12);
+      box-shadow: 0 18px 45px rgba(0,0,0,.25);
+    }
+
+    .nav .dot{
+      width:10px;height:10px;border-radius:999px;
+      background:rgba(255,255,255,.2);
+      box-shadow: 0 0 0 4px rgba(255,255,255,.03);
+    }
+    .nav a.active .dot{
+      background:var(--accent);
+      box-shadow: 0 0 0 4px rgba(106,228,255,.08);
+    }
+
+    .sidebar-footer{
+      position:absolute;
+      left:18px; right:18px;
+      bottom:18px;
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:12px;
+      background:rgba(20,32,71,.22);
+    }
+    .sf-top{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:12px;
+    }
+    .chip{
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.03);
+      color:rgba(233,238,252,.9);
+      white-space:nowrap;
+    }
+    .mini{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:8px;
+      line-height:1.4;
+    }
+
+    /* Main */
+    .main{
+      padding:18px 18px 28px;
+    }
+
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+      padding:14px 14px;
+      border-radius:var(--radius2);
+      border:1px solid var(--border);
+      background:rgba(12,20,40,.55);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+    }
+
+    .title{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+      min-width:220px;
+    }
+    .title h2{
+      margin:0;
+      font-size:16px;
+      letter-spacing:.2px;
+    }
+    .title span{
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .controls{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+
+    .field{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.03);
+      transition:.18s ease;
+    }
+    .field:focus-within{
+      border-color:rgba(106,228,255,.35);
+      box-shadow: 0 0 0 6px rgba(106,228,255,.07);
+    }
+    .field input, .field select{
+      border:none;
+      outline:none;
+      background:transparent;
+      color:rgba(233,238,252,.92);
+      font-size:13px;
+      min-width:140px;
+    }
+    .field input::placeholder{color:rgba(159,176,208,.65)}
+    .field select{
+      min-width:160px;
+      cursor:pointer;
+    }
+
+    .btn{
+      border:none;
+      outline:none;
+      cursor:pointer;
+      padding:11px 12px;
+      border-radius:14px;
+      color:rgba(233,238,252,.92);
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.10);
+      transition:.18s ease;
+      font-size:13px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      user-select:none;
+    }
+    .btn:hover{
+      transform: translateY(-1px);
+      border-color:rgba(255,255,255,.18);
+      background:rgba(255,255,255,.06);
+    }
+    .btn.primary{
+      background:linear-gradient(135deg, rgba(106,228,255,.18), rgba(139,92,246,.16));
+      border-color:rgba(255,255,255,.16);
+    }
+    .btn.danger{
+      background:rgba(239,68,68,.08);
+      border-color:rgba(239,68,68,.22);
+    }
+
+    /* Grid */
+    .grid{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap:14px;
+    }
+
+    .card{
+      border-radius:var(--radius2);
+      border:1px solid var(--border);
+      background:rgba(12,20,40,.55);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .head{
+      padding:14px 14px 0;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .card .head h3{
+      margin:0;
+      font-size:14px;
+      letter-spacing:.2px;
+    }
+    .card .head p{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.4;
+    }
+    .card .body{
+      padding:14px;
+    }
+
+    /* KPI cards */
+    .kpi{
+      grid-column: span 3;
+      padding:14px;
+    }
+    .kpi-top{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .kpi h4{
+      margin:0;
+      font-size:12px;
+      letter-spacing:.16em;
+      text-transform:uppercase;
+      color:rgba(159,176,208,.9);
+    }
+    .kpi .value{
+      margin-top:8px;
+      font-size:22px;
+      font-weight:700;
+      letter-spacing:.2px;
+    }
+    .kpi .sub{
+      margin-top:6px;
+      font-size:12px;
+      color:var(--muted);
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .pill{
+      font-size:12px;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.03);
+      color:rgba(233,238,252,.9);
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+    }
+    .pill.good{border-color:rgba(34,197,94,.25); background:rgba(34,197,94,.06)}
+    .pill.warn{border-color:rgba(245,158,11,.25); background:rgba(245,158,11,.06)}
+    .pill.bad{border-color:rgba(239,68,68,.25); background:rgba(239,68,68,.06)}
+
+    /* Charts */
+    .chart{
+      grid-column: span 7;
+      min-height:320px;
+    }
+    .chart canvas{
+      width:100% !important;
+      height:260px !important;
+    }
+    .sidechart{
+      grid-column: span 5;
+      min-height:320px;
+    }
+    .sidechart canvas{
+      width:100% !important;
+      height:260px !important;
+    }
+
+    /* Table */
+    .table{
+      grid-column: span 12;
+    }
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      overflow:hidden;
+      border-radius:18px;
+      border:1px solid rgba(255,255,255,.08);
+    }
+    thead th{
+      text-align:left;
+      font-size:12px;
+      color:rgba(159,176,208,.9);
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      padding:12px 12px;
+      background:rgba(20,32,71,.35);
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    tbody td{
+      padding:12px 12px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      color:rgba(233,238,252,.92);
+      font-size:13px;
+    }
+    tbody tr:hover td{
+      background:rgba(255,255,255,.03);
+    }
+    tbody tr:last-child td{border-bottom:none}
+
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.03);
+      color:rgba(233,238,252,.9);
+      white-space:nowrap;
+    }
+    .tag .b{
+      width:8px;height:8px;border-radius:999px;
+      background:rgba(255,255,255,.25);
+    }
+    .tag.paid{border-color:rgba(34,197,94,.22); background:rgba(34,197,94,.06)}
+    .tag.paid .b{background:var(--good)}
+    .tag.pending{border-color:rgba(245,158,11,.22); background:rgba(245,158,11,.06)}
+    .tag.pending .b{background:var(--warn)}
+    .tag.failed{border-color:rgba(239,68,68,.22); background:rgba(239,68,68,.06)}
+    .tag.failed .b{background:var(--bad)}
+
+    .mono{font-variant-numeric: tabular-nums}
+    .right{text-align:right}
+    .muted{color:var(--muted)}
+
+    /* Mobile */
+    .mobile-top{
+      display:none;
+      position:sticky;
+      top:0;
+      z-index:30;
+      padding:14px 14px;
+      border-bottom:1px solid var(--border);
+      background:rgba(9,14,28,.75);
+      backdrop-filter: blur(10px);
+    }
+    .m-row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .m-btn{
+      border:none;
+      outline:none;
+      cursor:pointer;
+      padding:10px 12px;
+      border-radius:14px;
+      color:rgba(233,238,252,.92);
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.10);
+    }
+
+    @media (max-width: 1024px){
+      .app{grid-template-columns: 1fr}
+      .sidebar{display:none}
+      .mobile-top{display:block}
+      .main{padding:14px 14px 24px}
+      .kpi{grid-column: span 6}
+      .chart{grid-column: span 12}
+      .sidechart{grid-column: span 12}
+    }
+    @media (max-width: 560px){
+      .kpi{grid-column: span 12}
+      .topbar{flex-direction:column; align-items:stretch}
+      .controls{justify-content:stretch}
+      .field{width:100%}
+      .btn{width:100%; justify-content:center}
+      .field input, .field select{width:100%}
+      thead{display:none}
+      table,tbody,tr,td{display:block;width:100%}
+      tbody tr{border-bottom:1px solid rgba(255,255,255,.08)}
+      tbody td{
+        display:flex;
+        justify-content:space-between;
+        gap:12px;
+        border-bottom:1px dashed rgba(255,255,255,.06);
+      }
+      tbody td:last-child{border-bottom:none}
+      tbody td::before{
+        content: attr(data-label);
+        color:rgba(159,176,208,.9);
+        letter-spacing:.12em;
+        text-transform:uppercase;
+        font-size:11px;
+      }
+    }
+
+    /* Drawer */
+    .drawer{
+      position:fixed;
+      inset:0;
+      z-index:80;
+      display:none;
+    }
+    .drawer.active{display:block}
+    .drawer .backdrop{
+      position:absolute; inset:0;
+      background:rgba(0,0,0,.55);
+      backdrop-filter: blur(6px);
+    }
+    .drawer .panel{
+      position:absolute;
+      top:0; left:0;
+      width:min(92vw, 320px);
+      height:100%;
+      padding:18px;
+      background:linear-gradient(180deg, rgba(12,20,40,.92), rgba(9,14,28,.95));
+      border-right:1px solid rgba(255,255,255,.10);
+      box-shadow: 0 30px 90px rgba(0,0,0,.55);
+      animation: slideIn .18s ease-out;
+    }
+    @keyframes slideIn{
+      from{transform:translateX(-18px); opacity:.6}
+      to{transform:translateX(0); opacity:1}
+    }
+
+    /* Toast */
+    .toast{
+      position:fixed;
+      right:16px;
+      bottom:16px;
+      z-index:120;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      pointer-events:none;
+    }
+    .toast .t{
+      pointer-events:auto;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(12,20,40,.85);
+      backdrop-filter: blur(10px);
+      border-radius:16px;
+      padding:12px 12px;
+      min-width: 240px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      animation: pop .16s ease-out;
+    }
+    @keyframes pop{
+      from{transform:translateY(8px); opacity:.6}
+      to{transform:translateY(0); opacity:1}
+    }
+    .toast .t strong{font-size:13px}
+    .toast .t p{margin:4px 0 0; color:var(--muted); font-size:12px; line-height:1.35}
+    .toast .t button{
+      border:none;
+      background:transparent;
+      color:rgba(233,238,252,.8);
+      cursor:pointer;
+      padding:4px 6px;
+      border-radius:10px;
+    }
+    .toast .t button:hover{background:rgba(255,255,255,.06)}
+  </style>
+</head>
+
+<body>
+  <!-- Mobile Top -->
+  <div class="mobile-top">
+    <div class="m-row">
+      <button class="m-btn" id="openDrawer">☰</button>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:34px;height:34px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)"></div>
+        <div style="line-height:1.1">
+          <div style="font-weight:700;font-size:13px">Gazel Insight</div>
+          <div style="font-size:11px;color:rgba(159,176,208,.9)">BI Dashboard (Demo)</div>
+        </div>
+      </div>
+      <button class="m-btn" id="quickExport">⤓</button>
+    </div>
+  </div>
+
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Gazel Insight</h1>
+          <p>Analytics / BI Dashboard</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="group-title">Overview</div>
+        <a class="active" href="#" data-page="dashboard"><span class="dot"></span> Dashboard</a>
+        <a href="#" data-page="finance"><span class="dot"></span> Finance</a>
+        <a href="#" data-page="sales"><span class="dot"></span> Sales</a>
+        <a href="#" data-page="inventory"><span class="dot"></span> Inventory</a>
+
+        <div class="group-title">Integrations</div>
+        <a href="#" data-page="erp"><span class="dot"></span> Oqline ERP</a>
+        <a href="#" data-page="aspay"><span class="dot"></span> AsPay</a>
+        <a href="#" data-page="ecom"><span class="dot"></span> E-Commerce</a>
+
+        <div class="group-title">Admin</div>
+        <a href="#" data-page="reports"><span class="dot"></span> Reports</a>
+        <a href="#" data-page="settings"><span class="dot"></span> Settings</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sf-top">
+          <div>
+            <div style="font-weight:700;font-size:13px">Demo Data</div>
+            <div class="mini">Data contoh untuk presentasi klien. Bisa diganti data real via API/CSV.</div>
+          </div>
+          <span class="chip">v1.0</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <div class="topbar">
+        <div class="title">
+          <h2>Executive Dashboard</h2>
+          <span id="subtitle">Ringkasan KPI + transaksi + performance (demo)</span>
+        </div>
+
+        <div class="controls">
+          <div class="field">
+            🔎
+            <input id="search" placeholder="Cari invoice / customer..." />
+          </div>
+
+          <div class="field">
+            🗓️
+            <input id="dateFrom" type="date" />
+          </div>
+
+          <div class="field">
+            →
+            <input id="dateTo" type="date" />
+          </div>
+
+          <div class="field">
+            ⚙️
+            <select id="statusFilter">
+              <option value="ALL">Semua status</option>
+              <option value="PAID">Paid</option>
+              <option value="PENDING">Pending</option>
+              <option value="FAILED">Failed</option>
+            </select>
+          </div>
+
+          <button class="btn primary" id="exportPDF">📄 Export PDF</button>
+          <button class="btn" id="exportExcel">📊 Export Excel</button>
+          <button class="btn danger" id="reset">↺ Reset</button>
+        </div>
+      </div>
+
+      <section class="grid">
+        <!-- KPI -->
+        <div class="card kpi">
+          <div class="kpi-top">
+            <div>
+              <h4>Revenue</h4>
+              <div class="value mono" id="kpiRevenue">Rp 0</div>
+              <div class="sub">
+                <span class="pill good" id="kpiRevDelta">▲ 0%</span>
+                <span class="pill">Month-to-date</span>
+              </div>
+            </div>
+            <div class="pill" style="border-color:rgba(106,228,255,.22);background:rgba(106,228,255,.06)">💰</div>
+          </div>
+        </div>
+
+        <div class="card kpi">
+          <div class="kpi-top">
+            <div>
+              <h4>Profit</h4>
+              <div class="value mono" id="kpiProfit">Rp 0</div>
+              <div class="sub">
+                <span class="pill good" id="kpiProfitDelta">▲ 0%</span>
+                <span class="pill">Est. margin</span>
+              </div>
+            </div>
+            <div class="pill" style="border-color:rgba(34,197,94,.22);background:rgba(34,197,94,.06)">📈</div>
+          </div>
+        </div>
+
+        <div class="card kpi">
+          <div class="kpi-top">
+            <div>
+              <h4>Orders</h4>
+              <div class="value mono" id="kpiOrders">0</div>
+              <div class="sub">
+                <span class="pill warn" id="kpiPending">⏳ Pending: 0</span>
+                <span class="pill">Total transaksi</span>
+              </div>
+            </div>
+            <div class="pill" style="border-color:rgba(245,158,11,.22);background:rgba(245,158,11,.06)">🧾</div>
+          </div>
+        </div>
+
+        <div class="card kpi">
+          <div class="kpi-top">
+            <div>
+              <h4>Cashflow</h4>
+              <div class="value mono" id="kpiCashflow">Rp 0</div>
+              <div class="sub">
+                <span class="pill" id="kpiCashflowNote">In - Out</span>
+                <span class="pill">Today</span>
+              </div>
+            </div>
+            <div class="pill" style="border-color:rgba(139,92,246,.22);background:rgba(139,92,246,.06)">🏦</div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="card chart">
+          <div class="head">
+            <div>
+              <h3>Revenue Trend</h3>
+              <p>Grafik revenue harian (30 hari terakhir).</p>
+            </div>
+            <span class="chip">Line</span>
+          </div>
+          <div class="body">
+            <canvas id="lineChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card sidechart">
+          <div class="head">
+            <div>
+              <h3>Orders by Status</h3>
+              <p>Distribusi status pembayaran.</p>
+            </div>
+            <span class="chip">Pie</span>
+          </div>
+          <div class="body">
+            <canvas id="pieChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card chart" style="grid-column: span 7;">
+          <div class="head">
+            <div>
+              <h3>Top Products</h3>
+              <p>Produk terlaris (by revenue).</p>
+            </div>
+            <span class="chip">Bar</span>
+          </div>
+          <div class="body">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card sidechart" style="grid-column: span 5;">
+          <div class="head">
+            <div>
+              <h3>Channel Mix</h3>
+              <p>Asal transaksi: ERP, e-commerce, manual.</p>
+            </div>
+            <span class="chip">Donut</span>
+          </div>
+          <div class="body">
+            <canvas id="donutChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="card table">
+          <div class="head">
+            <div>
+              <h3>Transactions</h3>
+              <p>Search + filter + export. Data ini contoh (demo).</p>
+            </div>
+            <span class="chip" id="rowCount">0 rows</span>
+          </div>
+          <div class="body">
+            <div style="overflow:auto; border-radius:18px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Invoice</th>
+                    <th>Tanggal</th>
+                    <th>Customer</th>
+                    <th>Channel</th>
+                    <th>Status</th>
+                    <th class="right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Drawer (Mobile) -->
+  <div class="drawer" id="drawer">
+    <div class="backdrop" id="closeDrawer"></div>
+    <div class="panel">
+      <div class="brand" style="margin-bottom:12px">
+        <div class="logo"></div>
+        <div>
+          <h1>Gazel Insight</h1>
+          <p>Analytics / BI Dashboard</p>
+        </div>
+      </div>
+
+      <nav class="nav" id="drawerNav">
+        <div class="group-title">Overview</div>
+        <a class="active" href="#" data-page="dashboard"><span class="dot"></span> Dashboard</a>
+        <a href="#" data-page="finance"><span class="dot"></span> Finance</a>
+        <a href="#" data-page="sales"><span class="dot"></span> Sales</a>
+        <a href="#" data-page="inventory"><span class="dot"></span> Inventory</a>
+
+        <div class="group-title">Integrations</div>
+        <a href="#" data-page="erp"><span class="dot"></span> Oqline ERP</a>
+        <a href="#" data-page="aspay"><span class="dot"></span> AsPay</a>
+        <a href="#" data-page="ecom"><span class="dot"></span> E-Commerce</a>
+
+        <div class="group-title">Admin</div>
+        <a href="#" data-page="reports"><span class="dot"></span> Reports</a>
+        <a href="#" data-page="settings"><span class="dot"></span> Settings</a>
+      </nav>
+
+      <div class="sidebar-footer" style="position:static;margin-top:14px">
+        <div class="sf-top">
+          <div>
+            <div style="font-weight:700;font-size:13px">Export Cepat</div>
+            <div class="mini">Gunakan tombol export untuk demo presentasi.</div>
+          </div>
+          <span class="chip">BI</span>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn primary" id="exportPDF2">📄 PDF</button>
+          <button class="btn" id="exportExcel2">📊 Excel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // -----------------------------
+    // Demo Data Generator
+    // -----------------------------
+    const PRODUCTS = [
+      "Exmind Coffee Beans 1kg",
+      "Exmind Drip Bag 10pcs",
+      "Gazel ERP Subscription",
+      "AsPay Merchant Package",
+      "Neulink Ads Placement",
+      "Consulting Retainer",
+      "Website Corporate Package",
+      "Branding + Design Kit"
+    ];
+
+    const CUSTOMERS = [
+      "PT Sukses Makmur",
+      "CV Maju Jaya",
+      "Toko Sumber Rezeki",
+      "Koperasi Sejahtera",
+      "PT Nusantara Digital",
+      "UMKM Kopi Lestari",
+      "PT Astrax Logistic",
+      "PT Bekasi Energi",
+      "Rama Capital Partner",
+      "Dyora Resources Unit"
+    ];
+
+    const CHANNELS = ["ERP", "E-COMMERCE", "PAYMENT", "MANUAL"];
+    const STATUS = ["PAID", "PENDING", "FAILED"];
+
+    function rand(min, max){ return Math.floor(Math.random()*(max-min+1))+min; }
+    function pick(arr){ return arr[rand(0, arr.length-1)]; }
+
+    function formatIDR(n){
+      return new Intl.NumberFormat("id-ID", { style:"currency", currency:"IDR", maximumFractionDigits:0 }).format(n);
+    }
+
+    function isoDate(d){
+      return d.toISOString().slice(0,10);
+    }
+
+    function generateTransactions(days = 45, count = 140){
+      const today = new Date();
+      const list = [];
+      for(let i=0;i<count;i++){
+        const d = new Date(today);
+        d.setDate(today.getDate() - rand(0, days));
+        const amount = rand(150000, 7500000);
+        const status = pick(STATUS);
+        const channel = pick(CHANNELS);
+        const customer = pick(CUSTOMERS);
+        const product = pick(PRODUCTS);
+
+        const invoice = "GI-" + d.getFullYear().toString().slice(-2) +
+          (""+(d.getMonth()+1)).padStart(2,"0") +
+          (""+d.getDate()).padStart(2,"0") +
+          "-" + (""+rand(1000,9999));
+
+        list.push({
+          invoice,
+          date: isoDate(d),
+          customer,
+          channel,
+          status,
+          amount,
+          product
+        });
+      }
+      // sort newest first
+      list.sort((a,b)=> b.date.localeCompare(a.date));
+      return list;
+    }
+
+    let ALL = generateTransactions();
+    let FILTERED = [...ALL];
+
+    // -----------------------------
+    // Toast
+    // -----------------------------
+    const toastEl = document.getElementById("toast");
+    function toast(title, msg){
+      const item = document.createElement("div");
+      item.className = "t";
+      item.innerHTML = `
+        <div>
+          <strong>${title}</strong>
+          <p>${msg}</p>
+        </div>
+        <button aria-label="close">✕</button>
+      `;
+      item.querySelector("button").onclick = ()=> item.remove();
+      toastEl.appendChild(item);
+      setTimeout(()=> item.remove(), 3200);
+    }
+
+    // -----------------------------
+    // Table Render
+    // -----------------------------
+    const tbody = document.getElementById("tbody");
+    const rowCount = document.getElementById("rowCount");
+
+    function statusTag(s){
+      if(s==="PAID") return `<span class="tag paid"><span class="b"></span>Paid</span>`;
+      if(s==="PENDING") return `<span class="tag pending"><span class="b"></span>Pending</span>`;
+      return `<span class="tag failed"><span class="b"></span>Failed</span>`;
+    }
+
+    function renderTable(rows){
+      tbody.innerHTML = "";
+      rows.slice(0, 120).forEach(r=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td data-label="Invoice" class="mono">${r.invoice}</td>
+          <td data-label="Tanggal" class="mono">${r.date}</td>
+          <td data-label="Customer">${r.customer}</td>
+          <td data-label="Channel"><span class="tag"><span class="b"></span>${r.channel}</span></td>
+          <td data-label="Status">${statusTag(r.status)}</td>
+          <td data-label="Amount" class="right mono">${formatIDR(r.amount)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      rowCount.textContent = rows.length + " rows";
+    }
+
+    // -----------------------------
+    // KPI
+    // -----------------------------
+    function computeKPIs(rows){
+      const paid = rows.filter(r=>r.status==="PAID");
+      const revenue = paid.reduce((s,r)=>s+r.amount,0);
+
+      // Demo profit: 32% margin
+      const profit = Math.round(revenue * 0.32);
+
+      const orders = rows.length;
+      const pending = rows.filter(r=>r.status==="PENDING").length;
+
+      // Demo cashflow today: in-out
+      const today = isoDate(new Date());
+      const todayPaid = paid.filter(r=>r.date===today).reduce((s,r)=>s+r.amount,0);
+      const todayOut = Math.round(todayPaid * 0.22);
+      const cashflow = todayPaid - todayOut;
+
+      return { revenue, profit, orders, pending, cashflow, todayPaid, todayOut };
+    }
+
+    function setKPI(rows){
+      const k = computeKPIs(rows);
+
+      document.getElementById("kpiRevenue").textContent = formatIDR(k.revenue);
+      document.getElementById("kpiProfit").textContent = formatIDR(k.profit);
+      document.getElementById("kpiOrders").textContent = k.orders.toLocaleString("id-ID");
+      document.getElementById("kpiPending").textContent = "⏳ Pending: " + k.pending.toLocaleString("id-ID");
+      document.getElementById("kpiCashflow").textContent = formatIDR(k.cashflow);
+      document.getElementById("kpiCashflowNote").textContent = "In " + formatIDR(k.todayPaid) + " • Out " + formatIDR(k.todayOut);
+
+      // Fake delta (demo)
+      const revDelta = rand(-8, 18);
+      const profitDelta = rand(-6, 16);
+
+      const rd = document.getElementById("kpiRevDelta");
+      rd.textContent = (revDelta>=0 ? "▲ " : "▼ ") + Math.abs(revDelta) + "%";
+      rd.className = "pill " + (revDelta>=0 ? "good" : "bad");
+
+      const pd = document.getElementById("kpiProfitDelta");
+      pd.textContent = (profitDelta>=0 ? "▲ " : "▼ ") + Math.abs(profitDelta) + "%";
+      pd.className = "pill " + (profitDelta>=0 ? "good" : "bad");
+    }
+
+    // -----------------------------
+    // Charts
+    // -----------------------------
+    let lineChart, pieChart, barChart, donutChart;
+
+    function groupByDayPaid(rows, days=30){
+      const map = new Map();
+      const today = new Date();
+      for(let i=days-1;i>=0;i--){
+        const d = new Date(today);
+        d.setDate(today.getDate()-i);
+        map.set(isoDate(d), 0);
+      }
+      rows.filter(r=>r.status==="PAID").forEach(r=>{
+        if(map.has(r.date)) map.set(r.date, map.get(r.date) + r.amount);
+      });
+      return {
+        labels: [...map.keys()],
+        values: [...map.values()]
+      };
+    }
+
+    function statusCounts(rows){
+      const paid = rows.filter(r=>r.status==="PAID").length;
+      const pending = rows.filter(r=>r.status==="PENDING").length;
+      const failed = rows.filter(r=>r.status==="FAILED").length;
+      return { paid, pending, failed };
+    }
+
+    function topProducts(rows, top=6){
+      const m = new Map();
+      rows.filter(r=>r.status==="PAID").forEach(r=>{
+        m.set(r.product, (m.get(r.product)||0)+r.amount);
+      });
+      const sorted = [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0, top);
+      return {
+        labels: sorted.map(x=>x[0]),
+        values: sorted.map(x=>x[1])
+      };
+    }
+
+    function channelMix(rows){
+      const m = new Map();
+      CHANNELS.forEach(c=>m.set(c,0));
+      rows.filter(r=>r.status==="PAID").forEach(r=>{
+        m.set(r.channel, (m.get(r.channel)||0)+r.amount);
+      });
+      return { labels:[...m.keys()], values:[...m.values()] };
+    }
+
+    function makeCharts(rows){
+      const ctxLine = document.getElementById("lineChart");
+      const ctxPie = document.getElementById("pieChart");
+      const ctxBar = document.getElementById("barChart");
+      const ctxDonut = document.getElementById("donutChart");
+
+      const trend = groupByDayPaid(rows, 30);
+      const sc = statusCounts(rows);
+      const tp = topProducts(rows, 6);
+      const cm = channelMix(rows);
+
+      const gridColor = "rgba(255,255,255,.08)";
+      const tickColor = "rgba(159,176,208,.85)";
+
+      // Destroy if exists
+      [lineChart,pieChart,barChart,donutChart].forEach(ch=>{ if(ch) ch.destroy(); });
+
+      lineChart = new Chart(ctxLine, {
+        type:"line",
+        data:{
+          labels: trend.labels.map(d=>d.slice(5)),
+          datasets:[{
+            label:"Revenue",
+            data: trend.values,
+            borderWidth:2,
+            tension:.35,
+            fill:true
+          }]
+        },
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          plugins:{
+            legend:{ display:false },
+            tooltip:{
+              callbacks:{
+                label:(ctx)=> " " + formatIDR(ctx.raw)
+              }
+            }
+          },
+          scales:{
+            x:{
+              grid:{ color:gridColor },
+              ticks:{ color:tickColor, maxTicksLimit:10 }
+            },
+            y:{
+              grid:{ color:gridColor },
+              ticks:{
+                color:tickColor,
+                callback:(v)=> (v>=1000000? (v/1000000).toFixed(0)+"jt" : v/1000+"k")
+              }
+            }
+          }
+        }
+      });
+
+      pieChart = new Chart(ctxPie, {
+        type:"pie",
+        data:{
+          labels:["Paid","Pending","Failed"],
+          datasets:[{
+            data:[sc.paid, sc.pending, sc.failed],
+            borderWidth:1
+          }]
+        },
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          plugins:{
+            legend:{
+              position:"bottom",
+              labels:{ color:tickColor }
+            }
+          }
+        }
+      });
+
+      barChart = new Chart(ctxBar, {
+        type:"bar",
+        data:{
+          labels: tp.labels,
+          datasets:[{
+            label:"Revenue",
+            data: tp.values,
+            borderWidth:1,
+            borderRadius:10
+          }]
+        },
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          plugins:{
+            legend:{ display:false },
+            tooltip:{
+              callbacks:{ label:(ctx)=> " " + formatIDR(ctx.raw) }
+            }
+          },
+          scales:{
+            x:{
+              grid:{ display:false },
+              ticks:{ color:tickColor }
+            },
+            y:{
+              grid:{ color:gridColor },
+              ticks:{
+                color:tickColor,
+                callback:(v)=> (v>=1000000? (v/1000000).toFixed(0)+"jt" : v/1000+"k")
+              }
+            }
+          }
+        }
+      });
+
+      donutChart = new Chart(ctxDonut, {
+        type:"doughnut",
+        data:{
+          labels: cm.labels,
+          datasets:[{
+            data: cm.values,
+            borderWidth:1,
+            cutout:"62%"
+          }]
+        },
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          plugins:{
+            legend:{
+              position:"bottom",
+              labels:{ color:tickColor }
+            },
+            tooltip:{
+              callbacks:{ label:(ctx)=> " " + ctx.label + ": " + formatIDR(ctx.raw) }
+            }
+          }
+        }
+      });
+    }
+
+    // -----------------------------
+    // Filters
+    // -----------------------------
+    const searchEl = document.getElementById("search");
+    const dateFromEl = document.getElementById("dateFrom");
+    const dateToEl = document.getElementById("dateTo");
+    const statusFilterEl = document.getElementById("statusFilter");
+
+    function applyFilters(){
+      const q = (searchEl.value || "").trim().toLowerCase();
+      const df = dateFromEl.value || null;
+      const dt = dateToEl.value || null;
+      const st = statusFilterEl.value || "ALL";
+
+      FILTERED = ALL.filter(r=>{
+        const hit =
+          r.invoice.toLowerCase().includes(q) ||
+          r.customer.toLowerCase().includes(q) ||
+          r.product.toLowerCase().includes(q);
+
+        if(q && !hit) return false;
+        if(st !== "ALL" && r.status !== st) return false;
+        if(df && r.date < df) return false;
+        if(dt && r.date > dt) return false;
+        return true;
+      });
+
+      renderTable(FILTERED);
+      setKPI(FILTERED);
+      makeCharts(FILTERED);
+    }
+
+    [searchEl, dateFromEl, dateToEl, statusFilterEl].forEach(el=>{
+      el.addEventListener("input", applyFilters);
+      el.addEventListener("change", applyFilters);
+    });
+
+    document.getElementById("reset").onclick = ()=>{
+      searchEl.value = "";
+      dateFromEl.value = "";
+      dateToEl.value = "";
+      statusFilterEl.value = "ALL";
+      toast("Reset", "Filter dikembalikan ke default.");
+      applyFilters();
+    };
+
+    // -----------------------------
+    // Export Excel (CSV)
+    // -----------------------------
+    function exportCSV(rows){
+      const header = ["Invoice","Tanggal","Customer","Channel","Status","Amount"];
+      const lines = [header.join(",")];
+
+      rows.forEach(r=>{
+        const row = [
+          r.invoice,
+          r.date,
+          `"${r.customer.replaceAll('"','""')}"`,
+          r.channel,
+          r.status,
+          r.amount
+        ];
+        lines.push(row.join(","));
+      });
+
+      const blob = new Blob([lines.join("\n")], { type:"text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "gazel-insight-transactions.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // -----------------------------
+    // Export PDF
+    // -----------------------------
+    async function exportPDF(rows){
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit:"pt", format:"a4" });
+
+      const margin = 36;
+      let y = margin;
+
+      const k = computeKPIs(rows);
+
+      doc.setFont("helvetica","bold");
+      doc.setFontSize(16);
+      doc.text("Gazel Insight — Executive Report", margin, y);
+      y += 18;
+
+      doc.setFont("helvetica","normal");
+      doc.setFontSize(10);
+      doc.text("Generated: " + new Date().toLocaleString("id-ID"), margin, y);
+      y += 18;
+
+      doc.setDrawColor(200);
+      doc.line(margin, y, 595 - margin, y);
+      y += 18;
+
+      doc.setFont("helvetica","bold");
+      doc.setFontSize(12);
+      doc.text("KPI Summary", margin, y);
+      y += 14;
+
+      doc.setFont("helvetica","normal");
+      doc.setFontSize(10);
+      doc.text("Revenue: " + formatIDR(k.revenue), margin, y); y += 14;
+      doc.text("Profit (est.): " + formatIDR(k.profit), margin, y); y += 14;
+      doc.text("Orders: " + k.orders.toLocaleString("id-ID"), margin, y); y += 14;
+      doc.text("Pending: " + k.pending.toLocaleString("id-ID"), margin, y); y += 14;
+      doc.text("Cashflow (today): " + formatIDR(k.cashflow), margin, y); y += 18;
+
+      doc.setDrawColor(200);
+      doc.line(margin, y, 595 - margin, y);
+      y += 18;
+
+      doc.setFont("helvetica","bold");
+      doc.setFontSize(12);
+      doc.text("Transactions (Top 25)", margin, y);
+      y += 14;
+
+      doc.setFont("helvetica","normal");
+      doc.setFontSize(9);
+
+      const cols = [
+        { name:"Invoice", w:120 },
+        { name:"Date", w:70 },
+        { name:"Customer", w:170 },
+        { name:"Status", w:70 },
+        { name:"Amount", w:90 }
+      ];
+
+      const startX = margin;
+      let x = startX;
+
+      // Header
+      doc.setFont("helvetica","bold");
+      cols.forEach(c=>{
+        doc.text(c.name, x, y);
+        x += c.w;
+      });
+      y += 10;
+
+      doc.setFont("helvetica","normal");
+      doc.setDrawColor(210);
+      doc.line(margin, y, 595 - margin, y);
+      y += 14;
+
+      const top = rows.slice(0, 25);
+
+      for(const r of top){
+        if(y > 780){
+          doc.addPage();
+          y = margin;
+        }
+        x = startX;
+
+        const cells = [
+          r.invoice,
+          r.date,
+          r.customer.length > 26 ? r.customer.slice(0, 26) + "…" : r.customer,
+          r.status,
+          " " + formatIDR(r.amount)
+        ];
+
+        cells.forEach((t,i)=>{
+          doc.text(String(t), x, y);
+          x += cols[i].w;
+        });
+
+        y += 14;
+      }
+
+      doc.save("gazel-insight-report.pdf");
+    }
+
+    document.getElementById("exportExcel").onclick = ()=>{
+      exportCSV(FILTERED);
+      toast("Export Excel", "File CSV berhasil dibuat.");
+    };
+    document.getElementById("exportExcel2").onclick = ()=>{
+      exportCSV(FILTERED);
+      toast("Export Excel", "File CSV berhasil dibuat.");
+    };
+
+    document.getElementById("exportPDF").onclick = async ()=>{
+      await exportPDF(FILTERED);
+      toast("Export PDF", "Laporan PDF berhasil dibuat.");
+    };
+    document.getElementById("exportPDF2").onclick = async ()=>{
+      await exportPDF(FILTERED);
+      toast("Export PDF", "Laporan PDF berhasil dibuat.");
+    };
+
+    // -----------------------------
+    // Sidebar Nav (Demo)
+    // -----------------------------
+    function bindNav(navRoot){
+      navRoot.querySelectorAll("a[data-page]").forEach(a=>{
+        a.onclick = (e)=>{
+          e.preventDefault();
+          navRoot.querySelectorAll("a").forEach(x=>x.classList.remove("active"));
+          a.classList.add("active");
+
+          const page = a.getAttribute("data-page");
+          const map = {
+            dashboard:"Executive Dashboard",
+            finance:"Finance Dashboard",
+            sales:"Sales Dashboard",
+            inventory:"Inventory Dashboard",
+            erp:"Integration: Oqline ERP",
+            aspay:"Integration: AsPay",
+            ecom:"Integration: E-Commerce",
+            reports:"Reports Center",
+            settings:"Settings"
+          };
+          document.querySelector(".title h2").textContent = map[page] || "Gazel Insight";
+          document.getElementById("subtitle").textContent =
+            "Ini masih demo UI. Halaman '" + page + "' bisa dibuat full modul berikutnya.";
+
+          toast("Navigation", "Open: " + (map[page] || page));
+        };
+      });
+    }
+
+    bindNav(document.querySelector(".sidebar .nav"));
+    bindNav(document.getElementById("drawerNav"));
+
+    // -----------------------------
+    // Drawer
+    // -----------------------------
+    const drawer = document.getElementById("drawer");
+    document.getElementById("openDrawer").onclick = ()=> drawer.classList.add("active");
+    document.getElementById("closeDrawer").onclick = ()=> drawer.classList.remove("active");
+    document.addEventListener("keydown", (e)=>{
+      if(e.key==="Escape") drawer.classList.remove("active");
+    });
+
+    document.getElementById("quickExport").onclick = ()=>{
+      toast("Quick Export", "Pilih: PDF / Excel dari tombol atas atau menu.");
+      drawer.classList.add("active");
+    };
+
+    // -----------------------------
+    // Init
+    // -----------------------------
+    function init(){
+      renderTable(FILTERED);
+      setKPI(FILTERED);
+      makeCharts(FILTERED);
+      toast("Gazel Insight", "Dashboard demo siap dipakai presentasi.");
+    }
+    init();
+  </script>
+</body>
+</html>
